@@ -1,0 +1,300 @@
+.portal {
+    min-height: 100vh;
+    box-sizing: border-box;
+    background: #f8f5e9;
+    color: #163d34;
+    font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', sans-serif;
+}
+
+.portal-content {
+    padding: 0 28rpx 180rpx;
+}
+
+.portal-header {
+    display: flex;
+    align-items: center;
+    height: 112rpx;
+    gap: 20rpx;
+}
+
+.portal-brand-star {
+    color: #f8c75b;
+    font-size: 56rpx;
+    line-height: 1;
+    text-shadow: 4rpx 4rpx #143d35;
+}
+
+.portal-brand-name {
+    font-size: 38rpx;
+    font-weight: 800;
+    letter-spacing: 2rpx;
+}
+
+.portal-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 360rpx;
+    box-sizing: border-box;
+    padding-top: 46rpx;
+    background: #b9e6f3 url('../../assets/portal/hero.jpg') center center / cover no-repeat;
+    text-align: center;
+}
+
+.portal-hero-title {
+    font-size: 60rpx;
+    font-weight: 900;
+    letter-spacing: 4rpx;
+    line-height: 1.3;
+}
+
+.portal-hero-subtitle {
+    margin-top: 6rpx;
+    font-size: 30rpx;
+    font-weight: 700;
+    letter-spacing: 2rpx;
+}
+
+.portal-hero-contact {
+    display: flex;
+    align-items: center;
+    gap: 16rpx;
+    width: auto;
+    min-height: 60rpx;
+    margin: 16rpx 0 0;
+    padding: 8rpx 16rpx;
+    border-radius: 4rpx;
+    background: rgba(255, 252, 242, .88);
+    color: #163d34;
+    font-size: 24rpx;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.portal-hero-contact::after {
+    border: 0;
+}
+
+.portal-hero-contact-action {
+    font-size: 22rpx;
+    text-decoration: underline;
+}
+
+.portal-accent-line {
+    width: 54rpx;
+    height: 6rpx;
+    margin-top: 18rpx;
+    background: #e98442;
+}
+
+.portal-login-card, .portal-capability {
+    box-sizing: border-box;
+    border: 4rpx solid #164b3c;
+    border-radius: 8rpx;
+    text-align: left;
+}
+
+.portal-login-card::after, .portal-capability::after {
+    border: 0;
+}
+
+.portal-login-card {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: 172rpx;
+    margin-top: 24rpx;
+    padding: 20rpx 32rpx;
+    background: #175945;
+    box-shadow: 8rpx 8rpx 0 #123b33;
+    color: #fffef2;
+    line-height: 1.3;
+}
+
+.portal-login-avatar {
+    flex: none;
+    width: 116rpx;
+    height: 116rpx;
+    margin-right: 26rpx;
+    background-color: #f8f5e9;
+}
+
+.portal-login-copy {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+.portal-login-title {
+    font-size: 48rpx;
+    font-weight: 800;
+    letter-spacing: 2rpx;
+}
+
+.portal-login-subtitle {
+    margin-top: 6rpx;
+    font-size: 28rpx;
+}
+
+.portal-arrow {
+    margin-left: auto;
+    color: #52656a;
+    font-size: 64rpx;
+    font-weight: 300;
+    line-height: 1;
+}
+
+.portal-login-arrow {
+    color: #fffef2;
+}
+
+.portal-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24rpx;
+    margin-top: 30rpx;
+}
+
+.portal-capability {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: 188rpx;
+    margin: 0;
+    padding: 18rpx 26rpx;
+    background: #fffbef;
+    box-shadow: 8rpx 8rpx 0 #d9d3bd;
+    color: #163d34;
+    line-height: 1.2;
+}
+
+.portal-capability .portal-icon {
+    width: 110rpx;
+    height: 110rpx;
+}
+
+.portal-capability-name {
+    margin-top: 2rpx;
+    font-size: 34rpx;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.portal-capability .portal-arrow {
+    position: absolute;
+    top: 70rpx;
+    right: 24rpx;
+}
+
+.portal-capability-disabled {
+    opacity: 1;
+    color: #163d34;
+}
+
+.portal-pending {
+    position: absolute;
+    right: 16rpx;
+    bottom: 16rpx;
+    padding: 8rpx 12rpx;
+    border-radius: 10rpx;
+    background: #e4e2da;
+    color: #657070;
+    font-size: 22rpx;
+    line-height: 1;
+}
+
+.portal-footer-scene {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    height: 140rpx;
+    margin-top: 28rpx;
+    padding-top: 36rpx;
+    box-sizing: border-box;
+    background: #c5e9ed url('../../assets/portal/footer.jpg') center center / cover no-repeat;
+    font-size: 26rpx;
+    font-weight: 800;
+    letter-spacing: 2rpx;
+    text-align: center;
+}
+
+.portal-footer-scene .portal-accent-line {
+    margin-top: 12rpx;
+}
+
+.portal-tabbar {
+    position: fixed;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    height: 132rpx;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: 2rpx solid #ded8c5;
+    background: #fffcf2;
+}
+
+.portal-tab {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #7a807d;
+    font-size: 26rpx;
+    font-weight: 800;
+}
+
+.portal-tab-active {
+    color: #164b3c;
+}
+
+.portal-tab-icon {
+    width: 64rpx;
+    height: 64rpx;
+    margin-bottom: 2rpx;
+}
+
+.portal-tab:not(.portal-tab-active) .portal-tab-icon {
+    filter: grayscale(1);
+    opacity: .55;
+}
+
+.portal-icon {
+    background-image: url('../../assets/portal/icons.png');
+    background-size: 300% 200%;
+    background-repeat: no-repeat;
+}
+
+.portal-icon-avatar {
+    background-position: 0 0;
+}
+
+.portal-icon-image {
+    background-position: 50% 0;
+}
+
+.portal-icon-phone {
+    background-position: 100% 0;
+}
+
+.portal-icon-share {
+    background-position: 0 100%;
+}
+
+.portal-icon-wallet {
+    background-position: 50% 100%;
+}
+
+.portal-icon-home {
+    background-position: 100% 100%;
+}
+.portal-center-card { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 156rpx; margin-top: 28rpx; padding: 18rpx 30rpx; border: 4rpx solid #164b3c; border-radius: 8rpx; background: #ffdc88; box-shadow: 8rpx 8rpx 0 #d9d3bd; color: #163d34; text-align: left; }
+.portal-center-card::after { border: 0; }
+.portal-center-copy { display: flex; flex-direction: column; }
+.portal-center-kicker { font-size: 20rpx; font-weight: 800; letter-spacing: 3rpx; }
+.portal-center-title { margin-top: 5rpx; font-size: 42rpx; font-weight: 900; }
+.portal-center-subtitle { margin-top: 2rpx; font-size: 24rpx; font-weight: 700; }
+.portal-center-arrow { font-size: 56rpx; font-weight: 900; }

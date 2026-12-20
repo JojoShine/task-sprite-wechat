@@ -1,0 +1,34 @@
+.sprite-report-email {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin: 24rpx 0;
+  padding: 24rpx;
+  border: 1px solid #d9d8ca;
+  border-radius: 16rpx;
+}
+.sprite-report-email .sprite-subtitle {
+  margin: 0;
+}
+.sprite-report-email-status {
+  display: block;
+  color: #415e49;
+  font-size: 25rpx;
+  line-height: 1.6;
+  font-weight: 500;
+}
+.sprite-report-email-input {
+  width: 100%;
+}
+.sprite-report-email-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+.sprite-report-email-actions button {
+  margin: 0;
+}
+.sprite-report-email-feedback {
+  margin: 4rpx 0 0;
+}

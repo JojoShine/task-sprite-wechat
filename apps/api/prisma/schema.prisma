@@ -1,0 +1,549 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id           String           @id @default(uuid()) @db.Uuid
+  wechatOpenId String           @unique @map("wechat_open_id")
+  nickname     String?
+  avatarFileId String?          @db.Uuid @map("avatar_file_id")
+  phoneCountryCode String?      @map("phone_country_code")
+  phoneNumber      String?      @map("phone_number")
+  createdAt    DateTime         @default(now()) @map("created_at")
+  updatedAt    DateTime         @updatedAt @map("updated_at")
+  sessions     RefreshSession[]
+  uploads      UploadIntent[]
+  payments     Payment[]
+  demoOrders   DemoPaymentOrder[]
+  webviewTickets WebviewTicket[]
+  spriteMembership TaskSpriteMembership?
+  spriteBindings TaskSpriteBinding[]
+  reportShares TaskSpriteReportShare[]
+
+  @@map("users")
+}
+
+enum PaymentStatus {
+  CREATING
+  PENDING
+  SUCCEEDED
+  CLOSED
+  FAILED
+  UNKNOWN
+}
+
+enum RefundStatus {
+  REQUESTING
+  PROCESSING
+  SUCCEEDED
+  CLOSED
+  ABNORMAL
+  UNKNOWN
+}
+
+enum ReconciliationStatus {
+  RUNNING
+  SUCCEEDED
+  FAILED
+}
+
+model Payment {
+  id                  String        @id @default(uuid()) @db.Uuid
+  businessType        String        @map("business_type")
+  businessOrderId     String        @map("business_order_id")
+  attemptNo           Int           @default(1) @map("attempt_no")
+  idempotencyKey      String        @unique @map("idempotency_key")
+  userId              String        @db.Uuid @map("user_id")
+  amountFen           Int           @map("amount_fen")
+  currency            String        @default("CNY")
+  description         String
+  outTradeNo          String        @unique @map("out_trade_no")
+  wechatTransactionId String?       @unique @map("wechat_transaction_id")
+  prepayId            String?       @map("prepay_id")
+  prepayExpiresAt     DateTime?     @map("prepay_expires_at")
+  expiresAt           DateTime      @map("expires_at")
+  status              PaymentStatus @default(CREATING)
+  paidAt              DateTime?     @map("paid_at")
+  lastQueriedAt       DateTime?     @map("last_queried_at")
+  createdAt           DateTime      @default(now()) @map("created_at")
+  updatedAt           DateTime      @updatedAt @map("updated_at")
+  user                User          @relation(fields: [userId], references: [id])
+  refunds             Refund[]
+  events              PaymentEvent[]
+
+  @@unique([businessType, businessOrderId, attemptNo])
+  @@index([businessType, businessOrderId])
+  @@index([userId])
+  @@index([status, expiresAt])
+  @@map("payments")
+}
+
+model Refund {
+  id             String       @id @default(uuid()) @db.Uuid
+  paymentId      String       @db.Uuid @map("payment_id")
+  businessRefundId String     @unique @map("business_refund_id")
+  amountFen      Int          @map("amount_fen")
+  reason         String
+  outRefundNo    String       @unique @map("out_refund_no")
+  wechatRefundId String?      @unique @map("wechat_refund_id")
+  status         RefundStatus @default(REQUESTING)
+  acceptedAt     DateTime?    @map("accepted_at")
+  succeededAt    DateTime?    @map("succeeded_at")
+  lastQueriedAt  DateTime?    @map("last_queried_at")
+  createdAt      DateTime     @default(now()) @map("created_at")
+  updatedAt      DateTime     @updatedAt @map("updated_at")
+  payment        Payment      @relation(fields: [paymentId], references: [id])
+
+  @@index([paymentId, status])
+  @@index([status, lastQueriedAt])
+  @@map("refunds")
+}
+
+model PaymentEvent {
+  id              String    @id @default(uuid()) @db.Uuid
+  eventKey        String    @unique @map("event_key")
+  paymentId       String    @db.Uuid @map("payment_id")
+  refundId        String?   @db.Uuid @map("refund_id")
+  businessType    String    @map("business_type")
+  businessOrderId String    @map("business_order_id")
+  kind            String
+  status          String
+  amountFen       Int       @map("amount_fen")
+  attempts        Int       @default(0)
+  nextAttemptAt   DateTime  @default(now()) @map("next_attempt_at")
+  deliveredAt     DateTime? @map("delivered_at")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  payment         Payment   @relation(fields: [paymentId], references: [id])
+
+  @@index([deliveredAt, nextAttemptAt])
+  @@map("payment_events")
+}
+
+enum DemoOrderStatus {
+  CREATED
+  PAID
+}
+
+model DemoPaymentOrder {
+  id          String          @id @default(uuid()) @db.Uuid
+  userId      String          @db.Uuid @map("user_id")
+  productName String          @map("product_name")
+  priceFen    Int             @map("price_fen")
+  status      DemoOrderStatus @default(CREATED)
+  paymentId   String?         @unique @db.Uuid @map("payment_id")
+  createdAt   DateTime        @default(now()) @map("created_at")
+  updatedAt   DateTime        @updatedAt @map("updated_at")
+  user        User            @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("demo_payment_orders")
+}
+
+model ReconciliationRun {
+  id              String               @id @default(uuid()) @db.Uuid
+  billDate        DateTime             @db.Date @map("bill_date")
+  status          ReconciliationStatus @default(RUNNING)
+  billHash        String?              @map("bill_hash")
+  paymentRows     Int                  @default(0) @map("payment_rows")
+  refundRows      Int                  @default(0) @map("refund_rows")
+  differenceCount Int                  @default(0) @map("difference_count")
+  errorCode       String?              @map("error_code")
+  startedAt       DateTime             @default(now()) @map("started_at")
+  completedAt     DateTime?            @map("completed_at")
+  differences     ReconciliationDifference[]
+
+  @@index([billDate, startedAt])
+  @@map("reconciliation_runs")
+}
+
+model ReconciliationDifference {
+  id                String            @id @default(uuid()) @db.Uuid
+  runId             String            @db.Uuid @map("run_id")
+  kind              String
+  reference         String
+  localAmountFen    Int?              @map("local_amount_fen")
+  wechatAmountFen   Int?              @map("wechat_amount_fen")
+  detail            String?
+  run               ReconciliationRun @relation(fields: [runId], references: [id], onDelete: Cascade)
+
+  @@index([runId])
+  @@map("reconciliation_differences")
+}
+
+enum UploadStatus {
+  PENDING
+  READY
+  FAILED
+}
+
+model UploadIntent {
+  id           String       @id @default(uuid()) @db.Uuid
+  userId       String       @db.Uuid @map("user_id")
+  objectKey    String       @unique @map("object_key")
+  contentType  String       @map("content_type")
+  expectedSize Int          @map("expected_size")
+  expiresAt    DateTime     @map("expires_at")
+  status       UploadStatus @default(PENDING)
+  confirmedAt  DateTime?    @map("confirmed_at")
+  createdAt    DateTime     @default(now()) @map("created_at")
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("upload_intents")
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid @map("user_id")
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_sessions")
+}
+
+model WebviewTicket {
+  id         String    @id @default(uuid()) @db.Uuid
+  userId     String    @db.Uuid @map("user_id")
+  appId      String    @map("app_id")
+  tokenHash  String    @unique @map("token_hash")
+  expiresAt  DateTime  @map("expires_at")
+  consumedAt DateTime? @map("consumed_at")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("webview_tickets")
+}
+
+model TaskSpriteAccount {
+  userId String @id @db.Uuid @map("user_id")
+  revision Int @default(0)
+  petImageId String? @db.Uuid @map("pet_image_id")
+  petRotationAt DateTime? @map("pet_rotation_at")
+  reportEmail String? @map("report_email")
+  reportEmailUpdatedAt DateTime? @map("report_email_updated_at")
+  pets TaskSpritePet[]
+  tasks TaskSpriteTask[]
+  receipts TaskSpriteReceipt[]
+  devices TaskSpriteDevice[]
+  license TaskSpriteLicense?
+  reportDeliveries TaskSpriteReportDelivery[]
+  reportShares TaskSpriteReportShare[]
+  libraryTags TaskSpriteLibraryTag[]
+  libraryArtifacts TaskSpriteLibraryArtifact[]
+  libraryVersions TaskSpriteLibraryVersion[]
+  libraryDeliveries TaskSpriteLibraryDelivery[]
+  libraryStorageConfig TaskSpriteLibraryStorageConfig?
+  @@index([reportEmail])
+  @@map("task_sprite_accounts")
+}
+
+model TaskSpriteReportShare {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @db.Uuid @map("account_id")
+  creatorId String @db.Uuid @map("creator_id")
+  tokenHash String @unique @map("token_hash")
+  title String
+  content String
+  completed Int?
+  seconds Int?
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime? @map("expires_at")
+  account TaskSpriteAccount @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  creator User @relation(fields: [creatorId], references: [id], onDelete: Cascade)
+
+  @@index([creatorId, createdAt])
+  @@index([expiresAt])
+  @@map("task_sprite_report_shares")
+}
+
+model TaskSpriteReportDelivery {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @db.Uuid @map("account_id")
+  periodType String @map("period_type")
+  periodKey String @map("period_key")
+  periodStart DateTime @map("period_start")
+  periodEnd DateTime @map("period_end")
+  recipientEmail String @map("recipient_email")
+  status String @default("sending")
+  attempts Int @default(0)
+  taskCount Int @default(0) @map("task_count")
+  providerMessageId String? @map("provider_message_id")
+  lastError String? @map("last_error")
+  sentAt DateTime? @map("sent_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+  account TaskSpriteAccount @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+
+  @@unique([accountId, periodType, periodKey], map: "task_sprite_report_deliveries_account_period_key")
+  @@index([status, updatedAt])
+  @@map("task_sprite_report_deliveries")
+}
+model TaskSpritePet {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @db.Uuid @map("account_id")
+  ownerId String @db.Uuid @map("owner_id")
+  status String @default("pending")
+  image String?
+  name String?
+  poses Json?
+  position Int?
+  sourcePetId String? @db.Uuid @map("source_pet_id")
+  createdAt DateTime @default(now()) @map("created_at")
+  account TaskSpriteAccount @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  @@index([accountId, createdAt])
+  @@map("task_sprite_pets")
+}
+
+model TaskSpriteTask {
+  userId String @db.Uuid @map("user_id")
+  id String
+  revision Int
+  payload Json?
+  deleted Boolean @default(false)
+  inProgress Boolean @default(false) @map("in_progress")
+  account TaskSpriteAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  @@id([userId, id])
+  @@index([userId, revision])
+  @@map("task_sprite_tasks")
+}
+model TaskSpriteReceipt {
+  userId String @db.Uuid @map("user_id")
+  mutationId String @map("mutation_id")
+  result Json
+  account TaskSpriteAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  @@id([userId, mutationId])
+  @@map("task_sprite_receipts")
+}
+model TaskSpriteBinding {
+  id String @id
+  code String @unique
+  pollHash String @unique @map("poll_hash")
+  deviceName String @map("device_name")
+  expiresAt DateTime @map("expires_at")
+  approvedAt DateTime? @map("approved_at")
+  claimedAt DateTime? @map("claimed_at")
+  userId String? @db.Uuid @map("user_id")
+  user User? @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([expiresAt])
+  @@map("task_sprite_bindings")
+}
+model TaskSpriteDevice {
+  id String @id @default(uuid()) @db.Uuid
+  userId String @db.Uuid @map("user_id")
+  tokenHash String @unique @map("token_hash")
+  name String
+  createdAt DateTime @default(now()) @map("created_at")
+  expiresAt DateTime @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
+  account TaskSpriteAccount @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  licenseId String? @db.Uuid @map("license_id")
+  installationId String? @db.Uuid @map("installation_id")
+  license TaskSpriteLicense? @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  @@unique([licenseId, installationId])
+  @@index([userId])
+  @@map("task_sprite_devices")
+}
+
+model TaskSpriteLicense {
+  id String @id @default(uuid()) @db.Uuid
+  accountId String @unique @db.Uuid @map("account_id")
+  codeHash String @unique @map("code_hash")
+  codeHint String @map("code_hint")
+  codeCiphertext String? @map("code_ciphertext")
+  expiresAt DateTime? @map("expires_at")
+  activatedAt DateTime? @map("activated_at")
+  durationDays Int @default(365) @map("duration_days")
+  batchId String? @db.Uuid @map("batch_id")
+  batchLabel String? @map("batch_label")
+  deviceLimit Int @default(3) @map("device_limit")
+  revokedAt DateTime? @map("revoked_at")
+  createdAt DateTime @default(now()) @map("created_at")
+  account TaskSpriteAccount @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  members TaskSpriteMembership[]
+  devices TaskSpriteDevice[]
+  @@map("task_sprite_licenses")
+}
+model TaskSpriteMembership {
+  userId String @id @db.Uuid @map("user_id")
+  licenseId String @db.Uuid @map("license_id")
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  license TaskSpriteLicense @relation(fields: [licenseId], references: [id], onDelete: Cascade)
+  @@index([licenseId])
+  @@map("task_sprite_memberships")
+}
+
+model TaskSpriteAdminPasskey {
+  id         String   @id @db.VarChar(1400)
+  publicKey  Bytes    @map("public_key")
+  counter    BigInt
+  transports String[] @default([])
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  @@map("task_sprite_admin_passkeys")
+}
+
+model TaskSpriteAdminPasskeyChallenge {
+  id        String   @id @db.VarChar(43)
+  challenge String   @db.VarChar(128)
+  kind      String   @db.VarChar(16)
+  binding   String   @db.VarChar(64)
+  expiresAt DateTime @map("expires_at")
+
+  @@index([expiresAt])
+  @@map("task_sprite_admin_passkey_challenges")
+}
+
+model TaskSpriteLibraryTag {
+  id        String                         @id @default(uuid()) @db.Uuid
+  accountId String                         @db.Uuid @map("account_id")
+  name      String
+  createdAt DateTime                       @default(now()) @map("created_at")
+  updatedAt DateTime                       @updatedAt @map("updated_at")
+  account   TaskSpriteAccount              @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  artifacts TaskSpriteLibraryArtifactTag[]
+
+  @@unique([accountId, name])
+  @@index([accountId, createdAt])
+  @@map("task_sprite_library_tags")
+}
+
+model TaskSpriteLibraryArtifact {
+  id                   String                          @id @default(uuid()) @db.Uuid
+  accountId            String                          @db.Uuid @map("account_id")
+  title                String
+  description          String?
+  projectTag           String?                         @map("project_tag")
+  taskId               String?                         @map("task_id")
+  currentVersionId     String?                         @db.Uuid @map("current_version_id")
+  currentVersionNumber Int                             @default(0) @map("current_version_number")
+  deletedAt            DateTime?                       @map("deleted_at")
+  createdAt            DateTime                        @default(now()) @map("created_at")
+  updatedAt            DateTime                        @updatedAt @map("updated_at")
+  account              TaskSpriteAccount               @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  tags                 TaskSpriteLibraryArtifactTag[]
+  versions             TaskSpriteLibraryVersion[]
+  deliveryItems        TaskSpriteLibraryDeliveryItem[]
+
+  @@index([accountId, deletedAt, updatedAt])
+  @@index([accountId, projectTag])
+  @@index([accountId, taskId])
+  @@map("task_sprite_library_artifacts")
+}
+
+model TaskSpriteLibraryArtifactTag {
+  artifactId String                    @db.Uuid @map("artifact_id")
+  tagId      String                    @db.Uuid @map("tag_id")
+  createdAt  DateTime                  @default(now()) @map("created_at")
+  artifact   TaskSpriteLibraryArtifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  tag        TaskSpriteLibraryTag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([artifactId, tagId])
+  @@index([tagId])
+  @@map("task_sprite_library_artifact_tags")
+}
+
+model TaskSpriteLibraryVersion {
+  id                    String                          @id @default(uuid()) @db.Uuid
+  artifactId            String                          @db.Uuid @map("artifact_id")
+  accountId             String                          @db.Uuid @map("account_id")
+  versionNumber         Int                             @map("version_number")
+  fileName              String                          @map("file_name")
+  mimeType              String                          @map("mime_type")
+  kind                  String
+  sizeBytes             Int                             @default(0) @map("size_bytes")
+  sha256                String                          @default("")
+  storageKey            String                          @map("storage_key")
+  storageProvider       String                          @default("default") @map("storage_provider")
+  uploadStatus          String                          @default("uploading") @map("upload_status")
+  uploadExpiresAt       DateTime?                       @map("upload_expires_at")
+  previewStatus         String                          @default("none") @map("preview_status")
+  previewStorageKey     String?                         @map("preview_storage_key")
+  previewMimeType       String?                         @map("preview_mime_type")
+  previewMeta           Json?                           @map("preview_meta")
+  previewError          String?                         @map("preview_error")
+  htmlEntryPath         String?                         @map("html_entry_path")
+  htmlBundlePrefix      String?                         @map("html_bundle_prefix")
+  restoredFromVersionId String?                         @db.Uuid @map("restored_from_version_id")
+  note                  String?
+  createdAt             DateTime                        @default(now()) @map("created_at")
+  artifact              TaskSpriteLibraryArtifact       @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  account               TaskSpriteAccount               @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  deliveryItems         TaskSpriteLibraryDeliveryItem[]
+
+  @@unique([artifactId, versionNumber])
+  @@index([accountId, uploadStatus, uploadExpiresAt])
+  @@index([accountId, storageProvider, uploadStatus])
+  @@index([artifactId, createdAt])
+  @@map("task_sprite_library_versions")
+}
+
+model TaskSpriteLibraryStorageConfig {
+  id                 String            @id @default(cuid())
+  accountId          String            @unique @db.Uuid @map("account_id")
+  mode               String            @default("default")
+  region             String?
+  bucket             String?
+  endpoint           String?
+  keyPrefix          String            @default("") @map("key_prefix")
+  accessKeyIdEnc     String?           @map("access_key_id_enc")
+  accessKeySecretEnc String?           @map("access_key_secret_enc")
+  createdAt          DateTime          @default(now()) @map("created_at")
+  updatedAt          DateTime          @updatedAt @map("updated_at")
+  account            TaskSpriteAccount @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+
+  @@map("task_sprite_library_storage_configs")
+}
+
+model TaskSpriteLibraryDelivery {
+  id         String                          @id @default(uuid()) @db.Uuid
+  accountId  String                          @db.Uuid @map("account_id")
+  token      String                          @unique
+  title      String
+  note       String?
+  scopeType  String                          @map("scope_type")
+  projectTag String?                         @map("project_tag")
+  status     String                          @default("active")
+  revokedAt  DateTime?                       @map("revoked_at")
+  createdAt  DateTime                        @default(now()) @map("created_at")
+  updatedAt  DateTime                        @updatedAt @map("updated_at")
+  account    TaskSpriteAccount               @relation(fields: [accountId], references: [userId], onDelete: Cascade)
+  items      TaskSpriteLibraryDeliveryItem[]
+
+  @@index([accountId, createdAt])
+  @@map("task_sprite_library_deliveries")
+}
+
+model TaskSpriteLibraryDeliveryItem {
+  id                    String                    @id @default(uuid()) @db.Uuid
+  deliveryId            String                    @db.Uuid @map("delivery_id")
+  sortOrder             Int                       @map("sort_order")
+  artifactId            String                    @db.Uuid @map("artifact_id")
+  versionId             String                    @db.Uuid @map("version_id")
+  snapshotTitle         String                    @map("snapshot_title")
+  snapshotDescription   String?                   @map("snapshot_description")
+  snapshotProjectTag    String?                   @map("snapshot_project_tag")
+  snapshotFileName      String                    @map("snapshot_file_name")
+  snapshotKind          String                    @map("snapshot_kind")
+  snapshotMimeType      String                    @map("snapshot_mime_type")
+  snapshotSizeBytes     Int                       @map("snapshot_size_bytes")
+  snapshotVersionNumber Int                       @map("snapshot_version_number")
+  delivery              TaskSpriteLibraryDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  artifact              TaskSpriteLibraryArtifact @relation(fields: [artifactId], references: [id], onDelete: Cascade)
+  version               TaskSpriteLibraryVersion  @relation(fields: [versionId], references: [id], onDelete: Cascade)
+
+  @@unique([deliveryId, sortOrder])
+  @@index([deliveryId])
+  @@index([artifactId])
+  @@index([versionId])
+  @@map("task_sprite_library_delivery_items")
+}

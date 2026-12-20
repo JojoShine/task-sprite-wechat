@@ -1,0 +1,41 @@
+.sprite-custom-pet {
+  display: flex;
+  flex-direction: column;
+  gap: 16rpx;
+  margin: 24rpx 0;
+  padding: 24rpx;
+  border: 1px solid #d9d8ca;
+  border-radius: 16rpx;
+}
+.sprite-custom-pet-preview {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+}
+.sprite-custom-pet-image {
+  width: 144rpx;
+  height: 144rpx;
+  border-radius: 12rpx;
+  background: #e9eadc;
+}
+.sprite-custom-pet-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12rpx;
+}
+.sprite-custom-pet-actions button { margin: 0; }
+
+.sprite-custom-pet-result { display: flex; flex-direction: column; gap: 12rpx; padding-top: 16rpx; border-top: 1px solid #d9d8ca; }
+.sprite-custom-pet-appearance { display: grid; gap: 12rpx; }
+.sprite-custom-pet-appearance > .sprite-link { justify-self: start; margin: 0; padding-inline: 0; }
+.sprite-custom-pet-poses { display: flex; flex-wrap: wrap; gap: 8rpx; }
+.sprite-custom-pet-poses button { margin: 0; min-height: 56rpx; padding: 0 14rpx; font-size: 24rpx; }
+
+.sprite-pet-library { display: flex; flex-direction: column; gap: 14rpx; padding-top: 14rpx; border-top: 1px solid #d9d8ca; }
+.sprite-pet-library .sprite-heading { margin: 0; }
+.sprite-pet-library-row { display: flex; align-items: center; gap: 18rpx; padding: 12rpx 0; }
+.sprite-pet-library-row .sprite-custom-pet-image { width: 104rpx; height: 104rpx; flex-shrink: 0; }
+.sprite-pet-library-meta { min-width: 0; flex: 1; }
+.sprite-pet-library-row .sprite-link { padding: 6rpx 0; }
+.sprite-custom-pet-name { display: flex; flex-direction: column; gap: 12rpx; margin-top: 8rpx; }
